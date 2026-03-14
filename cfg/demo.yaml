@@ -1,12 +1,23 @@
-board_size: 15
+board_size: 7
+n_in_row: 4
+restrict_center: true
 
-checkpoint: pretrained_models/${board_size}_${board_size}/${algo.name}/0.pt
+# AI options (chọn 1 trong 3 chế độ):
+use_minimax: false       # chế độ 1: Minimax
+minimax_depth: 4
+
+# chế độ 2: dual-model (black và white dùng checkpoint riêng)
+checkpoint_black: /home/ngin/tmp/wandb/run--ww9es5nf/files/black_final.pt
+checkpoint_white: /home/ngin/tmp/wandb/run--ww9es5nf/files/white_final.pt
+
+# chế độ 3: single checkpoint cho cả 2 màu (comment checkpoint_black/white để dùng)
+# checkpoint: /home/ngin/tmp/wandb/run--8mghbupb/files/final.pt
+
 device: cpu
+human_black: random      # true=bạn đi đen, false=bạn đi trắng, random=random mỗi ván
 
-human_black: true
-
-grid_size: 56
-piece_radius: 24
+grid_size: 80
+piece_radius: 30
 
 
 defaults:

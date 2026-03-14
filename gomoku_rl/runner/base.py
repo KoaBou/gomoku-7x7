@@ -16,15 +16,21 @@ class Runner(abc.ABC):
     def __init__(self, cfg: DictConfig) -> None:
         self.cfg = cfg
 
+        n_in_row = cfg.get("n_in_row", 5)
+        restrict_center = cfg.get("restrict_center", False)
         self.env = GomokuEnv(
             num_envs=cfg.num_envs,
             board_size=cfg.board_size,
+            n_in_row=n_in_row,
             device=cfg.device,
+            restrict_center=restrict_center,
         )
         self.eval_env = GomokuEnv(
             num_envs=512,
             board_size=cfg.board_size,
+            n_in_row=n_in_row,
             device=cfg.device,
+            restrict_center=restrict_center,
         )
         seed = cfg.get("seed", None)
         set_seed(seed)
@@ -150,15 +156,21 @@ class SPRunner(abc.ABC):
     def __init__(self, cfg: DictConfig) -> None:
         self.cfg = cfg
 
+        n_in_row = cfg.get("n_in_row", 5)
+        restrict_center = cfg.get("restrict_center", False)
         self.env = GomokuEnv(
             num_envs=cfg.num_envs,
             board_size=cfg.board_size,
+            n_in_row=n_in_row,
             device=cfg.device,
+            restrict_center=restrict_center,
         )
         self.eval_env = GomokuEnv(
             num_envs=512,
             board_size=cfg.board_size,
+            n_in_row=n_in_row,
             device=cfg.device,
+            restrict_center=restrict_center,
         )
         seed = cfg.get("seed", None)
         set_seed(seed)

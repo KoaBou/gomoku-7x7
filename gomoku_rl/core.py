@@ -7,41 +7,44 @@ def compute_done(
     kernel_horizontal: torch.Tensor,
     kernel_vertical: torch.Tensor,
     kernel_diagonal: torch.Tensor,
+    n_in_row: int = 5,
 ) -> torch.Tensor:
     """Determines if any game has been won in a batch of Gomoku boards.
 
     Checks for a winning sequence of stones horizontally, vertically, and diagonally.
 
     Args:
-        board (torch.Tensor): The game boards, shaped (E, B, B), with E being the number of environments, 
+        board (torch.Tensor): The game boards, shaped (E, B, B), with E being the number of environments,
                               and B being the board size. Values are 0 (empty), 1 (black stone), or -1 (white stone).
-        kernel_horizontal (torch.Tensor): Horizontal detection kernel, shaped (1, 1, 5, 1).
-        kernel_vertical (torch.Tensor): Vertical detection kernel, shaped (1, 1, 1, 5).
-        kernel_diagonal (torch.Tensor): Diagonal detection kernels, shaped (2, 1, 5, 5), for both diagonals.
+        kernel_horizontal (torch.Tensor): Horizontal detection kernel, shaped (1, 1, n_in_row, 1).
+        kernel_vertical (torch.Tensor): Vertical detection kernel, shaped (1, 1, 1, n_in_row).
+        kernel_diagonal (torch.Tensor): Diagonal detection kernels, shaped (2, 1, n_in_row, n_in_row), for both diagonals.
+        n_in_row (int): Number of consecutive stones required to win. Defaults to 5.
 
     Returns:
         torch.Tensor: Boolean tensor shaped (E,), indicating if the game is won (True) in each environment.
     """
+    threshold = n_in_row - 0.5
 
     board = board.unsqueeze(1)  # (E,1,B,B)
 
     output_horizontal = F.conv2d(
-        input=board, weight=kernel_horizontal)  # (E,1,B-4,B)
+        input=board, weight=kernel_horizontal)
 
     done_horizontal = (output_horizontal.flatten(
-        start_dim=1) > 4.5).any(dim=-1)  # (E,)
+        start_dim=1) > threshold).any(dim=-1)  # (E,)
 
     output_vertical = F.conv2d(
-        input=board, weight=kernel_vertical)  # (E,1,B,B-4)
+        input=board, weight=kernel_vertical)
 
     done_vertical = (output_vertical.flatten(
-        start_dim=1) > 4.5).any(dim=-1)  # (E,)
+        start_dim=1) > threshold).any(dim=-1)  # (E,)
 
     output_diagonal = F.conv2d(
-        input=board, weight=kernel_diagonal)  # (E,2,B-4,B-4)
+        input=board, weight=kernel_diagonal)
 
     done_diagonal = (output_diagonal.flatten(
-        start_dim=1) > 4.5).any(dim=-1)  # (E,)
+        start_dim=1) > threshold).any(dim=-1)  # (E,)
 
     done = done_horizontal | done_vertical | done_diagonal
 
@@ -50,20 +53,27 @@ def compute_done(
 
 class Gomoku:
     def __init__(
-        self, num_envs: int, board_size: int = 15, device=None
+        self, num_envs: int, board_size: int = 15, n_in_row: int = 5, device=None,
+        restrict_center: bool = False,
     ):
         """Initializes a batch of parallel Gomoku game environments.
 
         Args:
             num_envs (int): Number of parallel game environments.
             board_size (int, optional): Side length of the square game board. Defaults to 15.
+            n_in_row (int, optional): Number of consecutive stones required to win. Defaults to 5.
             device: Torch device on which the tensors are allocated. Defaults to None (CPU).
+            restrict_center (bool, optional): If True, the first move cannot be placed at the
+                center of the board. Defaults to False.
         """
         assert num_envs > 0
-        assert board_size >= 5
+        assert board_size >= n_in_row
 
         self.num_envs: int = num_envs
         self.board_size: int = board_size
+        self.n_in_row: int = n_in_row
+        self.restrict_center: bool = restrict_center
+        self.center: int = (board_size // 2) * board_size + (board_size // 2)
         self.device = device
         # board 0 empty 1 black -1 white
         self.board: torch.Tensor = torch.zeros(
@@ -88,44 +98,13 @@ class Gomoku:
             num_envs, dtype=torch.long, device=self.device
         )
 
-        self.kernel_horizontal = (
-            torch.tensor([1, 1, 1, 1, 1], device=self.device,
-                         dtype=torch.float)
-            .unsqueeze(-1)
-            .unsqueeze(0)
-            .unsqueeze(0)
-        )  # (1,1,5,1)
+        ones = torch.ones(n_in_row, device=self.device, dtype=torch.float)
+        self.kernel_horizontal = ones.unsqueeze(-1).unsqueeze(0).unsqueeze(0)  # (1,1,n,1)
+        self.kernel_vertical = ones.unsqueeze(0).unsqueeze(0).unsqueeze(0)  # (1,1,1,n)
 
-        self.kernel_vertical = (
-            torch.tensor([1, 1, 1, 1, 1], device=self.device,
-                         dtype=torch.float)
-            .unsqueeze(0)
-            .unsqueeze(0)
-            .unsqueeze(0)
-        )  # (1,1,1,5)
-
-        self.kernel_diagonal = torch.tensor(
-            [
-                [
-                    [1, 0, 0, 0, 0],
-                    [0, 1, 0, 0, 0],
-                    [0, 0, 1, 0, 0],
-                    [0, 0, 0, 1, 0],
-                    [0, 0, 0, 0, 1],
-                ],
-                [
-                    [0, 0, 0, 0, 1],
-                    [0, 0, 0, 1, 0],
-                    [0, 0, 1, 0, 0],
-                    [0, 1, 0, 0, 0],
-                    [1, 0, 0, 0, 0],
-                ],
-            ],
-            device=self.device,
-            dtype=torch.float,
-        ).unsqueeze(
-            1
-        )  # (2,1,5,5)
+        diag_main = torch.eye(n_in_row, device=self.device, dtype=torch.float)
+        diag_anti = torch.flip(diag_main, dims=[0])
+        self.kernel_diagonal = torch.stack([diag_main, diag_anti], dim=0).unsqueeze(1)  # (2,1,n,n)
 
     def to(self, device):
         """Transfers all internal tensors to the specified device.
@@ -203,6 +182,7 @@ class Gomoku:
             self.kernel_horizontal,
             self.kernel_vertical,
             self.kernel_diagonal,
+            self.n_in_row,
         ) | (self.move_count == self.board_size * self.board_size)
 
         self.turn = (self.turn + inc) % 2
@@ -260,7 +240,11 @@ class Gomoku:
         Returns:
             torch.Tensor: Action mask tensor, shaped (E, B*B), with 1s for valid actions and 0s otherwise.
         """
-        return (self.board == 0).flatten(start_dim=1)
+        mask = (self.board == 0).flatten(start_dim=1)
+        if self.restrict_center:
+            first_move = self.move_count == 0  # (E,)
+            mask[first_move, self.center] = False
+        return mask
 
     def is_valid(self, action: torch.Tensor) -> torch.Tensor:
         """Checks the validity of the specified actions in each environment.
@@ -283,5 +267,8 @@ class Gomoku:
         not_empty = values_on_board != 0  # (E,)
 
         invalid = out_of_range | not_empty
+        if self.restrict_center:
+            center_blocked = (self.move_count == 0) & (action == self.center)
+            invalid = invalid | center_blocked
 
         return ~invalid

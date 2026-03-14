@@ -2,7 +2,7 @@ from typing import Callable, Dict, List, Any, Union, Iterable
 from tensordict import TensorDict
 import torch
 from torchrl.data import TensorSpec, DiscreteTensorSpec
-from torch.cuda import _device_t
+_device_t = torch.device | str | None
 from omegaconf import DictConfig, OmegaConf
 import logging
 from torchrl.objectives import ClipPPOLoss

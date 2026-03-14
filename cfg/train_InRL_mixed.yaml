@@ -1,0 +1,34 @@
+seed: 0
+num_envs: 2048
+board_size: 7
+n_in_row: 4
+restrict_center: true
+device: cuda
+out_device: cpu
+run_dir:
+
+augment: false
+
+epochs: 1000
+steps: 128
+save_interval: 300
+
+# Load từ checkpoint đã train trước (để tiếp tục)
+black_checkpoint: /home/ngin/tmp/wandb/run--ww9es5nf/files/black_final.pt
+white_checkpoint: /home/ngin/tmp/wandb/run--ww9es5nf/files/white_final.pt
+
+# Mixed training config
+minimax_depth: 1         # depth=1 khi train (~0.1ms/call, nhanh ~50x so với depth=4); dùng depth=4 chỉ khi eval
+self_play_ratio: 0.8     # 80% epoch self-play (GPU nhanh), 20% vs minimax (CPU signal)
+minimax_num_envs: 32     # cần đủ lớn để sau khi filter invalid vẫn >= batch_size=4096
+minimax_steps: 1026      # (1026//2 - 1) * 32 = 512 * 32 = 16384 >> 4096
+
+wandb:
+  group: ${board_size}_${board_size}_${algo.name}_mixed
+  project: gomoku_rl
+  mode: disabled
+
+defaults:
+  - _self_
+  - algo: ppo
+  - baseline: ppo

@@ -3,13 +3,13 @@ from .policy import _policy_t, uniform_policy
 from .eval import eval_win_rate
 from tensordict.nn import TensorDictModule, set_interaction_type, InteractionType
 from tensordict import TensorDict
-from torch.cuda import _device_t
 from gomoku_rl.policy import Policy
 import copy
 import contextlib
 from scipy.optimize import linprog
 import os
 import torch
+_device_t = torch.device | str | None
 import logging
 import functools
 from typing import Callable

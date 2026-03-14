@@ -1,5 +1,4 @@
 from omegaconf import DictConfig
-from torch.cuda import _device_t
 from torchrl.data.tensor_specs import DiscreteTensorSpec, TensorSpec
 from .base import Policy
 
@@ -10,11 +9,12 @@ from tensordict import TensorDictBase, TensorDict
 import torch
 import torch.nn as nn
 
+_device_t = torch.device | str | None
+
 from tensordict.nn import TensorDictModule
 from torchrl.objectives import DQNLoss, SoftUpdate
 
 from torchrl.data import TensorSpec, DiscreteTensorSpec
-from torch.cuda import _device_t
 
 
 from torchrl.data.replay_buffers.samplers import RandomSampler, Sampler

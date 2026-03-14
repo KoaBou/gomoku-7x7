@@ -5,7 +5,7 @@ from torch.optim import Optimizer, Adam, AdamW
 import torch
 import torch.nn as nn
 from torch.nn import Parameter
-from torch.cuda import _device_t
+_device_t = torch.device | str | None
 from torchrl.modules import ProbabilisticActor
 from torch.distributions.categorical import Categorical
 from torchrl.modules.models import ConvNet, MLP

@@ -24,17 +24,22 @@ class GomokuEnv:
         self,
         num_envs: int,
         board_size: int,
+        n_in_row: int = 5,
         device=None,
+        restrict_center: bool = False,
     ):
         """Initializes a parallel Gomoku environment.
 
         Args:
             num_envs (int): The number of independent game environments to run in parallel. Each environment represents a separate instance of a Gomoku game.
             board_size (int): The size of the square Gomoku game board.
+            n_in_row (int): Number of consecutive stones required to win. Defaults to 5.
             device: The computational device (e.g., CPU, GPU) on which the game simulations will run. If `None`, the default device is used.
+            restrict_center (bool): If True, the first move cannot be placed at the center. Defaults to False.
         """
         self.gomoku = Gomoku(
-            num_envs=num_envs, board_size=board_size, device=device)
+            num_envs=num_envs, board_size=board_size, n_in_row=n_in_row, device=device,
+            restrict_center=restrict_center)
 
         self.observation_spec = CompositeSpec(
             {

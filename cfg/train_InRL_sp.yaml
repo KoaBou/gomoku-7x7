@@ -1,24 +1,22 @@
 seed: 0
-num_envs: 1024
-board_size: 15
+num_envs: 512
+board_size: 7
+n_in_row: 4
+restrict_center: true
 device: cuda
 out_device: cpu
 run_dir:
 
 augment: false
 
-epochs: 100
+epochs: 1000
 steps: 128
-save_interval: -1
-
-
-
-# checkpoint: pretrained_models/${board_size}_${board_size}/${algo.name}/0.pt
+save_interval: 300
 
 wandb:
   group: ${board_size}_${board_size}_${algo.name}_InRL_sp
   project: gomoku_rl
-  mode: online # set to 'disabled' when debugging locally
+  mode: disabled
 
 defaults:
   - algo: ppo
